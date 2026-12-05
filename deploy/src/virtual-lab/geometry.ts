@@ -191,12 +191,21 @@ export function findBreadboardSnap(
   let bestDelta: { dx: number; dy: number; dist: number; bb: PlacedComponent } | null = null;
 
   for (const bb of breadboards) {
+    // Only engage magnetic breadboard snap when component is over or near the breadboard
+    const bbBounds = getRotatedBounds(bbDef, bb.rotation);
+    if (
+      Math.abs(candidate.x - bb.x) > bbBounds.width / 2 + 28 ||
+      Math.abs(candidate.y - bb.y) > bbBounds.height / 2 + 28
+    ) {
+      continue;
+    }
+
     const bbHoles = getWorldPins(bb, bbDef);
     for (const hole of bbHoles) {
       const dx = hole.wx - anchorPin.wx;
       const dy = hole.wy - anchorPin.wy;
       const dist = Math.hypot(dx, dy);
-      if (dist <= 16 && (!bestDelta || dist < bestDelta.dist)) {
+      if (dist <= 20 && (!bestDelta || dist < bestDelta.dist)) {
         bestDelta = { dx, dy, dist, bb };
       }
     }
@@ -213,11 +222,11 @@ export function findBreadboardSnap(
   );
   const bbHoles = getWorldPins(bestDelta.bb, bbDef);
 
-  const matchedHoles: Array<{ wx: number; wy: number }> = [];
+  const matchedHoles: Array<{ wx: number; wy: number; pinId: string }> = [];
   for (const sp of snappedPins) {
     for (const h of bbHoles) {
       if (Math.hypot(sp.wx - h.wx, sp.wy - h.wy) <= 2.5) {
-        matchedHoles.push({ wx: h.wx, wy: h.wy });
+        matchedHoles.push({ wx: h.wx, wy: h.wy, pinId: h.pinId });
         break;
       }
     }
@@ -225,10 +234,46 @@ export function findBreadboardSnap(
 
   if (matchedHoles.length === 0) return null;
 
+  // Check 1: Every terminal must align to a valid breadboard hole (none hanging off-board or in center trench)
+  if (matchedHoles.length < snappedPins.length) {
+    return {
+      x: snappedX,
+      y: snappedY,
+      snappedHoles: matchedHoles.map(({ wx, wy }) => ({ wx, wy })),
+      isValid: false,
+      reason: 'All terminals must sit on valid breadboard holes',
+      breadboardId: bestDelta.bb.id,
+    };
+  }
+
+  // Check 2: Prevent overlapping terminals with any other breadboard-seated component
+  for (const other of allComponents) {
+    if (other.id === candidate.id || other.typeId === 'breadboard' || other.typeId === 'arduino-uno') {
+      continue;
+    }
+    const otherPins = getWorldPins(other, COMPONENT_CATALOG[other.typeId]);
+    for (const sp of snappedPins) {
+      for (const op of otherPins) {
+        if (Math.hypot(sp.wx - op.wx, sp.wy - op.wy) <= 2.5) {
+          return {
+            x: snappedX,
+            y: snappedY,
+            snappedHoles: matchedHoles.map(({ wx, wy }) => ({ wx, wy })),
+            isValid: false,
+            reason: 'Overlaps another component terminal',
+            breadboardId: bestDelta.bb.id,
+          };
+        }
+      }
+    }
+  }
+
   return {
     x: snappedX,
     y: snappedY,
-    snappedHoles: matchedHoles,
+    snappedHoles: matchedHoles.map(({ wx, wy }) => ({ wx, wy })),
+    isValid: true,
+    breadboardId: bestDelta.bb.id,
   };
 }
 

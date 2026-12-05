@@ -27,6 +27,7 @@ import type {
   SimulationState,
 } from '../simulation/SimulationTypes';
 import type {
+  BreadboardSnapResult,
   DraftWire,
   PlacedComponent,
   ViewportState,
@@ -55,6 +56,7 @@ interface WorkbenchCanvasProps {
   viewport: ViewportState;
   gridSnap: boolean;
   externalGhostActive: boolean;
+  externalSnapPreview?: BreadboardSnapResult | null;
   onHighlightInspectorNet: (netId: string | null) => void;
   onPauseSimulation: () => void;
   onSetPinMode: (pinId: string, mode: ArduinoPinMode) => void;
@@ -106,6 +108,7 @@ export function WorkbenchCanvas({
   viewport,
   gridSnap,
   externalGhostActive,
+  externalSnapPreview = null,
   onHighlightInspectorNet,
   onPauseSimulation,
   onSetPinMode,
@@ -139,7 +142,12 @@ export function WorkbenchCanvas({
     x: number;
     y: number;
   } | null>(null);
-  const [snappedHoles, setSnappedHoles] = useState<Array<{ wx: number; wy: number }>>([]);
+  const [snapPreview, setSnapPreview] = useState<{
+    holes: Array<{ wx: number; wy: number }>;
+    isValid: boolean;
+    reason?: string;
+  } | null>(null);
+  const lastSnapValidRef = useRef(true);
   const [isPanning, setIsPanning] = useState(false);
 
   const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
@@ -467,12 +475,19 @@ export function WorkbenchCanvas({
             if (bbSnap) {
               nextX = bbSnap.x;
               nextY = bbSnap.y;
-              setSnappedHoles(bbSnap.snappedHoles);
+              setSnapPreview({
+                holes: bbSnap.snappedHoles,
+                isValid: bbSnap.isValid,
+                reason: bbSnap.reason,
+              });
+              lastSnapValidRef.current = bbSnap.isValid;
             } else {
-              setSnappedHoles([]);
+              setSnapPreview(null);
+              lastSnapValidRef.current = true;
             }
           } else {
-            setSnappedHoles([]);
+            setSnapPreview(null);
+            lastSnapValidRef.current = true;
           }
 
           onMoveComponents([{ id: init.id, x: nextX, y: nextY }]);
@@ -480,7 +495,8 @@ export function WorkbenchCanvas({
         return;
       }
 
-      setSnappedHoles([]);
+      setSnapPreview(null);
+      lastSnapValidRef.current = true;
       const stepDx = gridSnap && !e.altKey ? snapToGrid(dxWorld, GRID_PITCH) : dxWorld;
       const stepDy = gridSnap && !e.altKey ? snapToGrid(dyWorld, GRID_PITCH) : dyWorld;
       onMoveComponents(
@@ -501,9 +517,14 @@ export function WorkbenchCanvas({
       onSelectComponent(null);
     }
 
+    if (drag.mode === 'move' && !lastSnapValidRef.current) {
+      onMoveComponents(drag.initialPositions);
+    }
+
     dragStateRef.current = null;
     setIsPanning(false);
-    setSnappedHoles([]);
+    setSnapPreview(null);
+    lastSnapValidRef.current = true;
 
     try {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -1046,15 +1067,48 @@ export function WorkbenchCanvas({
             );
           })()}
 
-        {/* Breadboard Tie-Point Snap Preview Rings */}
-        {snappedHoles.map((hole, idx) => (
-          <div
-            key={idx}
-            aria-hidden="true"
-            className="pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[#38BDF8] bg-[rgba(56,189,248,0.22)] shadow-[0_0_10px_#38BDF8]"
-            style={{ left: hole.wx, top: hole.wy }}
-          />
-        ))}
+        {/* Breadboard Tie-Point Live Magnetic Snap Preview Rings */}
+        {(() => {
+          const activePreview = externalSnapPreview
+            ? {
+                holes: externalSnapPreview.snappedHoles,
+                isValid: externalSnapPreview.isValid,
+                reason: externalSnapPreview.reason,
+              }
+            : snapPreview;
+          if (!activePreview) return null;
+          return (
+            <>
+              {activePreview.holes.map((hole, idx) => (
+                <div
+                  key={idx}
+                  data-breadboard-snap-ring={activePreview.isValid ? 'valid' : 'invalid'}
+                  aria-hidden="true"
+                  className={[
+                    'pointer-events-none absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 transition-colors',
+                    activePreview.isValid
+                      ? 'border-[#38BDF8] bg-[rgba(56,189,248,0.26)] shadow-[0_0_10px_#38BDF8]'
+                      : 'border-red-400 bg-[rgba(239,68,68,0.28)] shadow-[0_0_10px_#EF4444]',
+                  ].join(' ')}
+                  style={{ left: hole.wx, top: hole.wy }}
+                />
+              ))}
+              {!activePreview.isValid && activePreview.holes[0] && (
+                <div
+                  data-breadboard-snap-error="true"
+                  className="pointer-events-none absolute -translate-x-1/2 rounded-md border border-red-400/60 bg-red-950/90 px-2 py-0.5 text-[10px] font-medium whitespace-nowrap text-red-200 shadow-lg"
+                  style={{
+                    left: activePreview.holes[0].wx,
+                    top: activePreview.holes[0].wy - 22,
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  {activePreview.reason ?? 'Invalid breadboard placement'}
+                </div>
+              )}
+            </>
+          );
+        })()}
 
         {/* Magnetic Pin Target Reticle + Pin Label Tooltip */}
         {hoveredPin && (

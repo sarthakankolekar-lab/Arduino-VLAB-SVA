@@ -112,4 +112,7 @@ export interface BreadboardSnapResult {
   x: number;
   y: number;
   snappedHoles: Array<{ wx: number; wy: number }>;
+  isValid: boolean;
+  reason?: string;
+  breadboardId: string;
 }

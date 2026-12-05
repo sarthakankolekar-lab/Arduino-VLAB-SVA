@@ -5,6 +5,7 @@ import { analyzeCircuit } from '../virtual-lab/connectivity';
 import { ComponentToolbar } from '../virtual-lab/components/ComponentToolbar';
 import { FirmwareDrawer } from '../virtual-lab/components/firmware/FirmwareDrawer';
 import { HardwareArtwork } from '../virtual-lab/components/HardwareArtwork';
+import { findBreadboardSnap } from '../virtual-lab/geometry';
 import { SimulationToolbar } from '../virtual-lab/components/SimulationToolbar';
 import { screenToWorld, WorkbenchCanvas } from '../virtual-lab/components/WorkbenchCanvas';
 import { stopBuzzerAudio, syncBuzzerAudio } from '../virtual-lab/simulation/BuzzerAudio';
@@ -62,6 +63,7 @@ import type {
 } from '../virtual-lab/simulation/SimulationTypes';
 import { INITIAL_LAB_STATE, labReducer } from '../virtual-lab/store';
 import type {
+  BreadboardSnapResult,
   ComponentTypeId,
   DraftWire,
   ResistorOhms,
@@ -74,6 +76,9 @@ interface DragGhost {
   typeId: ComponentTypeId;
   clientX: number;
   clientY: number;
+  snappedClientX?: number;
+  snappedClientY?: number;
+  snapResult?: BreadboardSnapResult | null;
 }
 
 export function VirtualLabPage() {
@@ -207,10 +212,43 @@ export function VirtualLabPage() {
   useEffect(() => {
     if (!dragGhost) return;
 
-    const handleMove = (e: PointerEvent) => {
-      setDragGhost((prev) =>
-        prev ? { ...prev, clientX: e.clientX, clientY: e.clientY } : null,
+    const computeGhostSnap = (clientX: number, clientY: number, typeId: ComponentTypeId) => {
+      const el = canvasRef.current;
+      if (!el) return { snapResult: null, snappedClientX: clientX, snappedClientY: clientY };
+      const rect = el.getBoundingClientRect();
+      const insideCanvas =
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top &&
+        clientY <= rect.bottom;
+      if (!insideCanvas) return { snapResult: null, snappedClientX: clientX, snappedClientY: clientY };
+
+      const vp = viewportRef.current;
+      const world = screenToWorld(clientX, clientY, rect, vp);
+      const snapResult = findBreadboardSnap(
+        { id: 'toolbar-ghost', typeId, x: world.x, y: world.y, rotation: 0 },
+        latestCircuitRef.current.components,
       );
+      if (!snapResult) return { snapResult: null, snappedClientX: clientX, snappedClientY: clientY };
+
+      return {
+        snapResult,
+        snappedClientX: rect.left + snapResult.x * vp.zoom + vp.panX,
+        snappedClientY: rect.top + snapResult.y * vp.zoom + vp.panY,
+      };
+    };
+
+    const handleMove = (e: PointerEvent) => {
+      setDragGhost((prev) => {
+        if (!prev) return null;
+        const snap = computeGhostSnap(e.clientX, e.clientY, prev.typeId);
+        return {
+          ...prev,
+          clientX: e.clientX,
+          clientY: e.clientY,
+          ...snap,
+        };
+      });
     };
 
     const handleUp = (e: PointerEvent) => {
@@ -224,12 +262,17 @@ export function VirtualLabPage() {
           e.clientY <= rect.bottom;
 
         if (insideCanvas) {
+          const snap = computeGhostSnap(e.clientX, e.clientY, dragGhost.typeId);
+          if (snap.snapResult && !snap.snapResult.isValid) {
+            setDragGhost(null);
+            return;
+          }
           const world = screenToWorld(e.clientX, e.clientY, rect, viewportRef.current);
           dispatch({
             type: 'ADD_COMPONENT',
             typeId: dragGhost.typeId,
-            x: world.x,
-            y: world.y,
+            x: snap.snapResult ? snap.snapResult.x : world.x,
+            y: snap.snapResult ? snap.snapResult.y : world.y,
           });
         }
       }
@@ -1595,6 +1638,7 @@ export function VirtualLabPage() {
           viewport={state.viewport}
           gridSnap={state.gridSnap}
           externalGhostActive={dragGhost !== null}
+          externalSnapPreview={dragGhost?.snapResult ?? null}
           onHighlightInspectorNet={setHighlightedNetId}
           onPauseSimulation={handlePauseSim}
           onSetPinMode={handleSetPinMode}
@@ -1691,18 +1735,23 @@ export function VirtualLabPage() {
       {dragGhost &&
         (() => {
           const def = COMPONENT_CATALOG[dragGhost.typeId];
+          const isInvalid = Boolean(dragGhost.snapResult && !dragGhost.snapResult.isValid);
+          const gx = dragGhost.snappedClientX ?? dragGhost.clientX;
+          const gy = dragGhost.snappedClientY ?? dragGhost.clientY;
           return (
             <div
               aria-hidden="true"
-              className="pointer-events-none fixed z-50 opacity-85"
+              data-toolbar-drag-ghost={isInvalid ? 'invalid' : 'valid'}
+              className="pointer-events-none fixed z-50 opacity-85 transition-[left,top] duration-75 ease-out"
               style={{
-                left: dragGhost.clientX,
-                top: dragGhost.clientY,
+                left: gx,
+                top: gy,
                 width: def.width,
                 height: def.height,
                 transform: `translate(-50%, -50%) scale(${state.viewport.zoom})`,
-                filter:
-                  'drop-shadow(0 16px 24px rgba(2, 6, 12, 0.8)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.35))',
+                filter: isInvalid
+                  ? 'drop-shadow(0 16px 24px rgba(2, 6, 12, 0.8)) drop-shadow(0 0 14px rgba(239, 68, 68, 0.75))'
+                  : 'drop-shadow(0 16px 24px rgba(2, 6, 12, 0.8)) drop-shadow(0 0 12px rgba(56, 189, 248, 0.45))',
               }}
             >
               <HardwareArtwork typeId={dragGhost.typeId} />

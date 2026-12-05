@@ -155,7 +155,7 @@ export function labReducer(state: LabState, action: LabAction): LabState {
 
       if (state.gridSnap && def.snapsToBreadboard) {
         const bbSnap = findBreadboardSnap(candidate, state.components);
-        if (bbSnap) {
+        if (bbSnap?.isValid) {
           candidate.x = bbSnap.x;
           candidate.y = bbSnap.y;
         }
