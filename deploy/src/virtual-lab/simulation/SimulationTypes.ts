@@ -180,6 +180,19 @@ export interface DHT11RuntimeState {
   statusText: string;
 }
 
+export interface MosfetRuntimeState {
+  type: 'mosfet';
+  componentId: string;
+  name: string;
+  gateVoltageV: number | null;
+  vgsThresholdV: number;
+  isConducting: boolean;
+  missingGate: boolean;
+  missingSourceGround: boolean;
+  missingDrainLoad: boolean;
+  statusText: string;
+}
+
 export type ComponentRuntimeState =
   | LedRuntimeState
   | ResistorRuntimeState
@@ -187,7 +200,8 @@ export type ComponentRuntimeState =
   | BuzzerRuntimeState
   | UltrasonicRuntimeState
   | FlameRuntimeState
-  | DHT11RuntimeState;
+  | DHT11RuntimeState
+  | MosfetRuntimeState;
 
 export type SimulationDiagnosticCode =
   | 'short-circuit'

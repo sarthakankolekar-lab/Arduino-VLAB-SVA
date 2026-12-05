@@ -781,6 +781,126 @@ function TempSensorArt({ simState }: { simState?: DHT11RuntimeState }) {
   );
 }
 
+function MosfetArt({
+  simState,
+}: {
+  simState?: Extract<ComponentRuntimeState, { type: 'mosfet' }>;
+}) {
+  const def = COMPONENT_CATALOG.mosfet;
+  const conducting = Boolean(simState?.isConducting);
+
+  return (
+    <svg
+      width={def.width}
+      height={def.height}
+      viewBox={`0 0 ${def.width} ${def.height}`}
+      className="pointer-events-none select-none overflow-visible"
+    >
+      <defs>
+        <linearGradient id="mosfet-tab" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stopColor="#CBD5E1" />
+          <stop offset="50%" stopColor="#94A3B8" />
+          <stop offset="100%" stopColor="#64748B" />
+        </linearGradient>
+        <linearGradient id="mosfet-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#1E293B" />
+          <stop offset="100%" stopColor="#090F1A" />
+        </linearGradient>
+      </defs>
+
+      {/* Drop shadow */}
+      <rect x="11" y="6" width="32" height="47" rx="3" fill="rgba(0,0,0,0.45)" />
+
+      {/* Metallic TO-220 heatsink tab */}
+      <rect
+        x="11"
+        y="4"
+        width="32"
+        height="17"
+        rx="2.5"
+        fill="url(#mosfet-tab)"
+        stroke="#475569"
+        strokeWidth="1"
+      />
+      {/* Mounting hole */}
+      <circle cx="27" cy="11.5" r="4.2" fill="#0B1322" stroke="#64748B" strokeWidth="1" />
+
+      {/* Epoxy TO-220 package body */}
+      <rect
+        x="9"
+        y="19"
+        width="36"
+        height="31"
+        rx="2.5"
+        fill="url(#mosfet-body)"
+        stroke={conducting ? '#38BDF8' : '#334155'}
+        strokeWidth={conducting ? '1.4' : '1'}
+      />
+      {/* Top chamfer bevel */}
+      <line x1="11" y1="21" x2="43" y2="21" stroke="rgba(255,255,255,0.14)" strokeWidth="1" />
+
+      {/* Part marking */}
+      <text
+        x="27"
+        y="31"
+        textAnchor="middle"
+        fill="#CBD5E1"
+        fontSize="6.8"
+        fontWeight="700"
+        fontFamily="monospace"
+      >
+        IRLZ44N
+      </text>
+      <text
+        x="27"
+        y="39"
+        textAnchor="middle"
+        fill={conducting ? '#38BDF8' : '#64748B'}
+        fontSize="5.8"
+        fontWeight="600"
+        fontFamily="monospace"
+      >
+        {conducting ? 'ON · N-CH' : 'N-CH MOS'}
+      </text>
+
+      {/* Terminal labels G / D / S */}
+      <text x="15" y="47.5" textAnchor="middle" fill="#7DD3FC" fontSize="6.4" fontWeight="700" fontFamily="monospace">
+        G
+      </text>
+      <text x="27" y="47.5" textAnchor="middle" fill="#BAE6FD" fontSize="6.4" fontWeight="700" fontFamily="monospace">
+        D
+      </text>
+      <text x="39" y="47.5" textAnchor="middle" fill="#94A3B8" fontSize="6.4" fontWeight="700" fontFamily="monospace">
+        S
+      </text>
+
+      {/* Metallic leads (Gate x=15, Drain x=27, Source x=39, terminal y=68) */}
+      {[15, 27, 39].map((lx, idx) => (
+        <g key={lx}>
+          <rect
+            x={lx - 1.5}
+            y="50"
+            width="3"
+            height="19"
+            rx="1"
+            fill={idx === 0 && conducting ? '#38BDF8' : '#CBD5E1'}
+            stroke="#475569"
+            strokeWidth="0.6"
+          />
+          <circle
+            cx={lx}
+            cy="68"
+            r="2.4"
+            fill={idx === 0 ? '#38BDF8' : '#E2E8F0'}
+            stroke="#0F172A"
+            strokeWidth="0.8"
+          />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function HardwareArtwork({
   typeId,
   variant,
@@ -820,6 +940,12 @@ export function HardwareArtwork({
       return (
         <PushButtonArt
           simState={simRuntime?.type === 'button' ? simRuntime : undefined}
+        />
+      );
+    case 'mosfet':
+      return (
+        <MosfetArt
+          simState={simRuntime?.type === 'mosfet' ? simRuntime : undefined}
         />
       );
     case 'buzzer':

@@ -14,11 +14,11 @@ export const arduinoEditorTheme = EditorView.theme(
     '.cm-scroller': {
       overflow: 'auto',
       fontFamily: "var(--font-mono, 'JetBrains Mono', ui-monospace, monospace)",
-      lineHeight: '1.55',
+      lineHeight: '1.62',
     },
     '.cm-content': {
       caretColor: '#38BDF8',
-      padding: '10px 0',
+      padding: '14px 4px',
       minHeight: '100%',
     },
     '.cm-cursor, .cm-dropCursor': {
@@ -36,8 +36,8 @@ export const arduinoEditorTheme = EditorView.theme(
       minWidth: '38px',
     },
     '.cm-lineNumbers .cm-gutterElement': {
-      padding: '0 8px 0 6px',
-      fontSize: '11px',
+      padding: '0 10px 0 8px',
+      fontSize: '11.5px',
     },
     '.cm-activeLine': {
       backgroundColor: 'rgba(56, 189, 248, 0.06)',

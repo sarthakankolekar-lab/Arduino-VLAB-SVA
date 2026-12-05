@@ -15,6 +15,7 @@ interface WireOverlayProps {
   selectedWireId: string | null;
   draftWire: DraftWire | null;
   hoveredPin: WorldPin | null;
+  hoveredPinIsValidTarget?: boolean;
   isHoveringPin: boolean;
   hoveredWireId: string | null;
   isWiring: boolean;
@@ -49,6 +50,8 @@ function getShortComponentName(comp: PlacedComponent | undefined): string {
       return 'Buzzer';
     case 'push-button':
       return 'Button';
+    case 'mosfet':
+      return 'MOSFET';
     case 'resistor':
       return `${comp.variant ?? '220'}Ω`;
     default:
@@ -62,6 +65,7 @@ export function WireOverlay({
   selectedWireId,
   draftWire,
   hoveredPin,
+  hoveredPinIsValidTarget = true,
   isHoveringPin,
   hoveredWireId,
   isWiring,
@@ -360,9 +364,33 @@ export function WireOverlay({
                     strokeWidth="1.6"
                   />
                 ))}
+                {hoveredPin && (
+                  <g transform={`translate(${hoveredPin.wx}, ${hoveredPin.wy})`}>
+                    <circle
+                      r="7.2"
+                      fill="none"
+                      stroke={hoveredPinIsValidTarget ? '#34D399' : '#EF4444'}
+                      strokeWidth="1.5"
+                      strokeDasharray="2.5 2"
+                    />
+                    <circle
+                      r="3.2"
+                      fill={hoveredPinIsValidTarget ? '#34D399' : '#EF4444'}
+                      fillOpacity="0.35"
+                    />
+                  </g>
+                )}
               </>
             );
           })()}
+        </g>
+      )}
+
+      {/* Idle Terminal Hover Indicator */}
+      {!draftWire && hoveredPin && (
+        <g data-pin-hover-ring="true" transform={`translate(${hoveredPin.wx}, ${hoveredPin.wy})`}>
+          <circle r="6.2" fill="rgba(56, 189, 248, 0.14)" stroke="#38BDF8" strokeWidth="1.3" />
+          <circle r="2.1" fill="#BAE6FD" />
         </g>
       )}
     </svg>

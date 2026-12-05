@@ -5,13 +5,21 @@ import type {
 } from './SketchTypes';
 
 const DEFAULT_TARGET_FQBN = 'arduino:avr:uno';
-const CLIENT_COMPILE_TIMEOUT_MS = 35_000;
+const CLIENT_COMPILE_TIMEOUT_MS = 60_000;
+
+export function normalizeCompilerApiBase(rawUrl?: string): string {
+  if (!rawUrl) return '';
+  return rawUrl
+    .trim()
+    .replace(/\/+$/, '')
+    .replace(/\/api\/compiler$/i, '');
+}
 
 export function getCompilerApiBase(): string {
   const envUrl = (
     import.meta as unknown as { env?: { VITE_COMPILER_API_URL?: string } }
   ).env?.VITE_COMPILER_API_URL;
-  return envUrl ? envUrl.trim().replace(/\/+$/, '') : '';
+  return normalizeCompilerApiBase(envUrl);
 }
 
 function isLocalHostname(): boolean {
@@ -107,6 +115,20 @@ export async function compileArduinoSketch(
 ): Promise<CompileSketchResult> {
   const base = getCompilerApiBase();
   const startedAt = Date.now();
+
+  if (!base && !isLocalHostname()) {
+    return {
+      ok: false,
+      errorCode: 'COMPILER_NOT_CONFIGURED',
+      message:
+        'Hosted Arduino compiler URL (VITE_COMPILER_API_URL) is not configured for this deployment.',
+      durationMs: 0,
+      diagnostics: [],
+      stdout: '',
+      stderr: '',
+    };
+  }
+
   const { signal: combinedSignal, cleanup, didTimeout } = createCombinedSignal(signal);
 
   let res: Response;

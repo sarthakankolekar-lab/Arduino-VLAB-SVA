@@ -368,6 +368,11 @@ function buildNetReachability(
       linkNets(n1, n3);
       linkNets(n2, n4);
       linkNets(n1, n2);
+    } else if (comp.typeId === 'mosfet') {
+      // Drain <-> Source forms the switched low-side return path when Gate is driven
+      const nD = analysis.pinToNetId[makePinKey(comp.id, 'D')];
+      const nS = analysis.pinToNetId[makePinKey(comp.id, 'S')];
+      linkNets(nD, nS);
     }
   }
 
@@ -672,6 +677,48 @@ export function verifyCircuitAndSketch(
           message: `${name} ${posPinId} is not connected to an Arduino UNO pin or power rail.`,
           componentId: comp.id,
           pinId: posPinId,
+        });
+      }
+      continue;
+    }
+
+    if (comp.typeId === 'mosfet') {
+      const gNet = analysis.pinToNetId[makePinKey(comp.id, 'G')];
+      const dNet = analysis.pinToNetId[makePinKey(comp.id, 'D')];
+      const sNet = analysis.pinToNetId[makePinKey(comp.id, 'S')];
+      if (!gNet && !dNet && !sNet) continue;
+
+      if (!gNet || reach.getReachableUnoPins(gNet).length === 0) {
+        issues.push({
+          id: `verify-mosfet-gate-${comp.id}`,
+          severity: 'error',
+          category: 'wiring',
+          title: `${name} Missing Gate (G) Control`,
+          message: `Connect ${name} Gate (G) to an Arduino UNO digital/PWM pin.`,
+          componentId: comp.id,
+          pinId: 'G',
+        });
+      }
+      if (!sNet || !reach.canReachGround(sNet)) {
+        issues.push({
+          id: `verify-mosfet-source-${comp.id}`,
+          severity: 'error',
+          category: 'power-ground',
+          title: `${name} Missing Source (S) Ground`,
+          message: `Connect ${name} Source (S) to an Arduino GND pin.`,
+          componentId: comp.id,
+          pinId: 'S',
+        });
+      }
+      if (!dNet) {
+        issues.push({
+          id: `verify-mosfet-drain-${comp.id}`,
+          severity: 'warning',
+          category: 'wiring',
+          title: `${name} Drain (D) Unconnected`,
+          message: `Connect ${name} Drain (D) to the negative (−) side of a load (LED, buzzer, etc.).`,
+          componentId: comp.id,
+          pinId: 'D',
         });
       }
     }

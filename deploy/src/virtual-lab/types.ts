@@ -17,7 +17,8 @@ export type ComponentTypeId =
   | 'temp-sensor'
   | 'buzzer'
   | 'resistor'
-  | 'push-button';
+  | 'push-button'
+  | 'mosfet';
 
 export type PinKind = 'power' | 'ground' | 'digital' | 'analog' | 'passive';
 

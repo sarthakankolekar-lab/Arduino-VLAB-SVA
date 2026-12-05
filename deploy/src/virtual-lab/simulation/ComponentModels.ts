@@ -1,6 +1,7 @@
 export { evaluateLedModel } from './models/LedModel';
 export { evaluateResistorModel, getResistorOhms } from './models/ResistorModel';
 export { evaluateButtonModel } from './models/ButtonModel';
+export { evaluateMosfetModel } from './models/MosfetModel';
 export { evaluateBuzzerModel } from './models/BuzzerModel';
 export {
   clampUltrasonicSettings,

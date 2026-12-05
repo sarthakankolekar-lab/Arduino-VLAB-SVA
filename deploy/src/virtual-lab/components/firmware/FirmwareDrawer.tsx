@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Cpu, Hammer, X } from '@phosphor-icons/react';
 import type { CircuitVerificationResult } from '../../simulation/avr/CircuitVerifier';
 import type { FirmwareUiState } from '../../simulation/avr/FirmwareTypes';
@@ -70,11 +70,34 @@ export function FirmwareDrawer({
 }: FirmwareDrawerProps) {
   const sketchInputRef = useRef<HTMLInputElement | null>(null);
   const [formatTriggerCount, setFormatTriggerCount] = useState(0);
+  const [editorWidthPx, setEditorWidthPx] = useState(540);
   const [jumpToLine, setJumpToLine] = useState<{
     line: number;
     column?: number;
     nonce: number;
   } | null>(null);
+
+  const handleBeginResize = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const startX = e.clientX;
+      const startWidth = editorWidthPx;
+      const maxWidth = Math.max(420, Math.min(820, window.innerWidth - 340));
+
+      const onMove = (ev: PointerEvent) => {
+        const delta = startX - ev.clientX;
+        setEditorWidthPx(Math.max(380, Math.min(maxWidth, startWidth + delta)));
+      };
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    },
+    [editorWidthPx],
+  );
 
   const { isDrawerOpen, activeFirmware } = firmwareState;
   const isDirty = sketchDoc.code !== sketchDoc.lastSavedCode;
@@ -106,8 +129,21 @@ export function FirmwareDrawer({
         e.preventDefault();
         e.stopPropagation();
       }}
-      className="lab-hud-glass fixed inset-x-2 bottom-2 z-30 flex max-h-[82vh] flex-col overflow-hidden rounded-2xl shadow-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-3 sm:top-3 sm:max-h-[calc(100%-5rem)] sm:w-[440px] sm:rounded-xl lg:w-[492px]"
+      style={{ '--editor-width': `${editorWidthPx}px` } as CSSProperties}
+      className="lab-hud-glass fixed inset-x-2 bottom-2 z-30 flex max-h-[82vh] flex-col overflow-hidden rounded-2xl shadow-2xl sm:relative sm:inset-auto sm:z-20 sm:h-full sm:max-h-none sm:w-[var(--editor-width)] sm:shrink-0 sm:rounded-none sm:border-l sm:border-[rgba(186,230,253,0.16)]"
     >
+      {/* Draggable Desktop Divider */}
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize code editor panel"
+        data-editor-resize-handle="true"
+        onPointerDown={handleBeginResize}
+        title="Drag to resize code editor"
+        className="hidden sm:flex absolute inset-y-0 left-0 z-30 w-2 -translate-x-0.5 cursor-col-resize items-center justify-center group hover:bg-[rgba(56,189,248,0.18)]"
+      >
+        <div className="h-10 w-0.5 rounded-full bg-[rgba(186,230,253,0.28)] transition-colors group-hover:bg-[#38BDF8]" />
+      </div>
       {/* Header */}
       <div className="flex items-center justify-between border-b border-[rgba(186,230,253,0.12)] px-3.5 py-2.5">
         <div className="flex items-center gap-2">

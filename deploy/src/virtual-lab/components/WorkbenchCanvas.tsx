@@ -232,7 +232,8 @@ export function WorkbenchCanvas({
         onCancelDraftWire();
         return;
       }
-      const pin = findNearestPin(worldPt.x, worldPt.y, components, 6.2);
+      const hitRadius = Math.max(4.6, Math.min(10.5, (draftWire ? 11 : 9) / viewport.zoom));
+      const pin = findNearestPin(worldPt.x, worldPt.y, components, hitRadius);
       if (pin) {
         handlePinInteraction(pin, worldPt);
       } else {
@@ -247,7 +248,8 @@ export function WorkbenchCanvas({
 
     // Middle-mouse pan works anywhere; left-click empty space checks pin first then pans
     if (e.button === 0 && worldPt && !isSimRunning) {
-      const pin = findNearestPin(worldPt.x, worldPt.y, components, 5.4);
+      const pinHitRadius = Math.max(4.6, Math.min(10.5, 9 / viewport.zoom));
+      const pin = findNearestPin(worldPt.x, worldPt.y, components, pinHitRadius);
       if (pin) {
         handlePinInteraction(pin, worldPt);
         return;
@@ -289,7 +291,7 @@ export function WorkbenchCanvas({
 
     const worldPt = getWorldFromPointer(e.clientX, e.clientY);
     if (worldPt && !isSimRunning) {
-      const hitRadius = draftWire ? 6.2 : 5.4;
+      const hitRadius = Math.max(4.6, Math.min(10.5, (draftWire ? 11 : 9) / viewport.zoom));
       const pin = findNearestPin(worldPt.x, worldPt.y, components, hitRadius);
       if (pin) {
         e.stopPropagation();
@@ -400,7 +402,7 @@ export function WorkbenchCanvas({
       if (draftWire) {
         onMoveDraftCursor(worldPt);
       }
-      const radius = draftWire ? 6.2 : 5.4;
+      const radius = Math.max(4.6, Math.min(10.5, (draftWire ? 11 : 9) / viewport.zoom));
       const nearest = findNearestPin(worldPt.x, worldPt.y, components, radius);
       setHoveredPin(nearest);
       return;
@@ -985,6 +987,7 @@ export function WorkbenchCanvas({
           selectedWireId={selectedWireId}
           draftWire={draftWire}
           hoveredPin={hoveredPinIsValidTarget ? hoveredPin : null}
+          hoveredPinIsValidTarget={hoveredPinIsValidTarget}
           isHoveringPin={hoveredPin !== null}
           hoveredWireId={hoveredWire?.wireId ?? null}
           isWiring={isWiring}
@@ -1135,6 +1138,39 @@ export function WorkbenchCanvas({
           </div>
         )
       )}
+
+      {/* Terminal Hover & Snap Precision Badge */}
+      {hoveredPin &&
+        (() => {
+          const comp = components.find((c) => c.id === hoveredPin.componentId);
+          const compName = comp ? COMPONENT_CATALOG[comp.typeId].shortName : '';
+          const sx = hoveredPin.wx * viewport.zoom + viewport.panX;
+          const sy = hoveredPin.wy * viewport.zoom + viewport.panY;
+          return (
+            <div
+              data-pin-hover-badge="true"
+              className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-md border border-[rgba(56,189,248,0.45)] bg-[rgba(7,15,28,0.92)] px-2 py-0.5 text-[10px] font-medium text-[#EAF4FF] shadow-lg backdrop-blur-sm"
+              style={{
+                left: `${sx}px`,
+                top: `${sy - 12}px`,
+                fontFamily: 'var(--font-mono)',
+              }}
+            >
+              <span className="text-[#38BDF8]">{compName}</span>
+              <span className="mx-1 text-slate-400">·</span>
+              <span>{hoveredPin.label}</span>
+              {draftWire && (
+                <span
+                  className={`ml-1.5 ${
+                    hoveredPinIsValidTarget ? 'text-emerald-300' : 'text-red-300'
+                  }`}
+                >
+                  {hoveredPinIsValidTarget ? '• Snap' : '• Invalid'}
+                </span>
+              )}
+            </div>
+          );
+        })()}
 
       {/* Empty Bench Guidance */}
       {components.length === 0 && (

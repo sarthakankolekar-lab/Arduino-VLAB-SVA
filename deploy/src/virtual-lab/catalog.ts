@@ -374,6 +374,21 @@ export const COMPONENT_CATALOG: Record<ComponentTypeId, ComponentDefinition> = {
       { id: 'P4', label: 'Pin 2B', lx: 12, ly: 12, kind: 'passive' },
     ],
   },
+  mosfet: {
+    typeId: 'mosfet',
+    name: 'N-Channel MOSFET (IRLZ44N)',
+    shortName: 'MOSFET',
+    category: 'passives',
+    width: 54,
+    height: 76,
+    zOrder: 3,
+    snapsToBreadboard: true,
+    pins: [
+      { id: 'G', label: 'Gate (G)', lx: -12, ly: 30, kind: 'digital' },
+      { id: 'D', label: 'Drain (D)', lx: 0, ly: 30, kind: 'passive' },
+      { id: 'S', label: 'Source (S)', lx: 12, ly: 30, kind: 'ground' },
+    ],
+  },
 };
 
 export const TOOLBAR_ORDER: ComponentTypeId[] = [
@@ -385,6 +400,7 @@ export const TOOLBAR_ORDER: ComponentTypeId[] = [
   'led-yellow',
   'resistor',
   'push-button',
+  'mosfet',
   'buzzer',
   'ultrasonic',
   'flame-sensor',

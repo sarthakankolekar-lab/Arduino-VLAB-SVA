@@ -152,40 +152,25 @@ export function buildJumperWirePath(points: WirePoint[]): string {
     return `M ${p0.x.toFixed(1)} ${p0.y.toFixed(1)} C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
   }
 
-  // Smooth rounded corners at each intermediate waypoint
-  const maxRadius = 18;
+  // Smooth Catmull-Rom -> Cubic Bezier spline passing cleanly through every waypoint
   const parts: string[] = [`M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`];
 
-  for (let i = 1; i < points.length - 1; i++) {
-    const prev = points[i - 1];
-    const curr = points[i];
-    const next = points[i + 1];
+  for (let i = 0; i < points.length - 1; i++) {
+    const p0 = points[Math.max(0, i - 1)];
+    const p1 = points[i];
+    const p2 = points[i + 1];
+    const p3 = points[Math.min(points.length - 1, i + 2)];
 
-    const v1x = curr.x - prev.x;
-    const v1y = curr.y - prev.y;
-    const len1 = Math.hypot(v1x, v1y);
+    const c1x = p1.x + (p2.x - p0.x) / 6;
+    const c1y = p1.y + (p2.y - p0.y) / 6;
+    const c2x = p2.x - (p3.x - p1.x) / 6;
+    const c2y = p2.y - (p3.y - p1.y) / 6;
 
-    const v2x = next.x - curr.x;
-    const v2y = next.y - curr.y;
-    const len2 = Math.hypot(v2x, v2y);
-
-    if (len1 < 0.5 || len2 < 0.5) {
-      parts.push(`L ${curr.x.toFixed(1)} ${curr.y.toFixed(1)}`);
-      continue;
-    }
-
-    const r = Math.min(maxRadius, len1 * 0.42, len2 * 0.42);
-    const startX = curr.x - (v1x / len1) * r;
-    const startY = curr.y - (v1y / len1) * r;
-    const endX = curr.x + (v2x / len2) * r;
-    const endY = curr.y + (v2y / len2) * r;
-
-    parts.push(`L ${startX.toFixed(1)} ${startY.toFixed(1)}`);
-    parts.push(`Q ${curr.x.toFixed(1)} ${curr.y.toFixed(1)} ${endX.toFixed(1)} ${endY.toFixed(1)}`);
+    parts.push(
+      `C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`,
+    );
   }
 
-  const last = points[points.length - 1];
-  parts.push(`L ${last.x.toFixed(1)} ${last.y.toFixed(1)}`);
   return parts.join(' ');
 }
 

@@ -10,6 +10,7 @@ import {
   evaluateDHT11Model,
   evaluateFlameSensorModel,
   evaluateLedModel,
+  evaluateMosfetModel,
   evaluateResistorModel,
   evaluateUltrasonicModel,
   getResistorOhms,
@@ -361,6 +362,62 @@ function resolvePinSignalsAndInputs(
     }
   }
 
+  // 2b. N-Channel Logic-Level MOSFET low-side switching (V_GS >= 2.0V pulls Drain to Source GND)
+  let anyMosfetConducting = false;
+  for (const comp of components) {
+    if (comp.typeId !== 'mosfet') continue;
+    const gGroup = findGroup(keyToGroup.get(makePinKey(comp.id, 'G'))!);
+    const dGroup = findGroup(keyToGroup.get(makePinKey(comp.id, 'D'))!);
+    const sGroup = findGroup(keyToGroup.get(makePinKey(comp.id, 'S'))!);
+    const gDrive = ensureDrive(gGroup);
+    const dDrive = ensureDrive(dGroup);
+    const sDrive = ensureDrive(sGroup);
+
+    const sourceVolts = sDrive.hasGroundPath ? 0 : sDrive.voltage ?? 0;
+    const gateVolts = gDrive.voltage;
+    const vgs = gateVolts !== null ? gateVolts - sourceVolts : 0;
+
+    if (
+      gDrive.isConnected &&
+      sDrive.hasGroundPath &&
+      !gDrive.isShorted &&
+      vgs >= 2.0
+    ) {
+      anyMosfetConducting = true;
+      if (groupHasStrongHigh.has(dGroup) && dDrive.seriesResistanceOhms === 0) {
+        dDrive.isShorted = true;
+      } else {
+        dDrive.hasGroundPath = true;
+        if (dDrive.voltage === null) {
+          dDrive.voltage = 0;
+        }
+      }
+    }
+  }
+
+  // Re-propagate resistor ground paths when a MOSFET switches ON a low-side load
+  if (anyMosfetConducting) {
+    for (let pass = 0; pass < 2; pass++) {
+      for (const comp of components) {
+        if (comp.typeId !== 'resistor') continue;
+        const ga = findGroup(keyToGroup.get(makePinKey(comp.id, 'LEAD_A'))!);
+        const gb = findGroup(keyToGroup.get(makePinKey(comp.id, 'LEAD_B'))!);
+        if (ga === gb) continue;
+        const da = ensureDrive(ga);
+        const db = ensureDrive(gb);
+        const ohms = getResistorOhms(comp.variant);
+        if (da.hasGroundPath && !db.hasGroundPath && !groupHasStrongHigh.has(gb)) {
+          db.hasGroundPath = true;
+          db.seriesResistanceOhms = Math.max(db.seriesResistanceOhms, da.seriesResistanceOhms + ohms);
+        }
+        if (db.hasGroundPath && !da.hasGroundPath && !groupHasStrongHigh.has(ga)) {
+          da.hasGroundPath = true;
+          da.seriesResistanceOhms = Math.max(da.seriesResistanceOhms, db.seriesResistanceOhms + ohms);
+        }
+      }
+    }
+  }
+
   // 3. Evaluate sensors that drive Arduino INPUT pins (Flame DO/AO, Ultrasonic ECHO distance)
   const buildPinSignals = (): Record<string, ResolvedPinSignal> => {
     const out: Record<string, ResolvedPinSignal> = {};
@@ -636,6 +693,36 @@ export function evaluateSimulationStep(
         pinSignals[makePinKey(comp.id, 'P3')],
         pinSignals[makePinKey(comp.id, 'P4')],
       ]);
+    } else if (comp.typeId === 'mosfet') {
+      const res = evaluateMosfetModel(
+        comp,
+        name,
+        pinSignals[makePinKey(comp.id, 'G')],
+        pinSignals[makePinKey(comp.id, 'D')],
+        pinSignals[makePinKey(comp.id, 'S')],
+      );
+      componentStates[comp.id] = res;
+      if (wires.length > 0) {
+        if (res.missingSourceGround && (!res.missingGate || !res.missingDrainLoad)) {
+          diagnostics.push({
+            id: `sim-mos-gnd-${comp.id}`,
+            severity: 'error',
+            code: 'missing-ground',
+            title: `${name}: Source (S) Not Grounded`,
+            message: 'Connect MOSFET Source (S) to GND for low-side switching.',
+            componentId: comp.id,
+          });
+        } else if (res.missingGate && (!res.missingSourceGround || !res.missingDrainLoad)) {
+          diagnostics.push({
+            id: `sim-mos-gate-${comp.id}`,
+            severity: 'warning',
+            code: 'disconnected-component',
+            title: `${name}: Gate (G) Floating`,
+            message: 'Connect MOSFET Gate (G) to an Arduino UNO digital/PWM pin.',
+            componentId: comp.id,
+          });
+        }
+      }
     } else if (comp.typeId === 'buzzer') {
       const res = evaluateBuzzerModel(
         comp,
