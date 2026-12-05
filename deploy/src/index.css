@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@import "./styles/tokens.css";
+
+@layer base {
+  html,
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: rgba(56, 189, 248, 0.28);
+    color: var(--text-main);
+  }
+}
+
+/* Dark matte studio surface matching the reference hardware photography + subtle engineering grid */
+.engineering-grid-bg {
+  background-color: #080b10;
+  background-image:
+    url('/assets/studio-grain.png'),
+    radial-gradient(ellipse 64% 54% at 50% 56%, rgba(22, 29, 38, 0.72) 0%, rgba(12, 16, 22, 0.58) 54%, rgba(7, 10, 15, 0.98) 100%),
+    radial-gradient(ellipse 46% 36% at 50% 56%, rgba(56, 189, 248, 0.06) 0%, transparent 70%),
+    linear-gradient(to right, rgba(186, 230, 253, 0.02) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(186, 230, 253, 0.02) 1px, transparent 1px);
+  background-size:
+    256px 256px,
+    100% 100%,
+    100% 100%,
+    32px 32px,
+    32px 32px;
+  background-position: center center;
+}
+
+/* Subtle glass surface for navbar & telemetry card */
+.glass-surface {
+  background: var(--nav-bg);
+  border: 1px solid var(--nav-border);
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .glass-surface {
+    backdrop-filter: saturate(140%) blur(12px);
+    -webkit-backdrop-filter: saturate(140%) blur(12px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass-surface {
+    background: rgba(7, 17, 31, 0.96);
+    backdrop-filter: none;
+  }
+}
+
+/* Hotspot pulse ring (CSS compositor-only transform + opacity) */
+@keyframes hotspotPulse {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
+.hotspot-pulse {
+  animation: hotspotPulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hotspot-pulse {
+    animation: none;
+    opacity: 0.45;
+  }
+}
+
+/* Touch vs pointer instruction helper */
+.hint-touch {
+  display: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .hint-pointer {
+    display: none;
+  }
+  .hint-touch {
+    display: inline;
+  }
+}

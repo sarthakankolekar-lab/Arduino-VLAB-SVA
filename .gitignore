@@ -1,0 +1,20 @@
+# Agent & skill configuration files
+.agents/
+skills-lock.json
+.claude/
+.gemini/
+.cursor/
+
+# Build outputs, dependencies, and environment secrets inside deploy/
+deploy/node_modules/
+deploy/dist/
+deploy/.env
+deploy/.env.*
+!deploy/.env.example
+deploy/*.tsbuildinfo
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

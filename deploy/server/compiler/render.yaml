@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: arduino-vlab-compiler
+    runtime: docker
+    dockerfilePath: ./server/compiler/Dockerfile
+    dockerContext: ./server/compiler
+    healthCheckPath: /api/compiler/health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 4199
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: COMPILER_MAX_CONCURRENT
+        value: "1"
+      - key: COMPILER_MAX_QUEUE
+        value: "12"

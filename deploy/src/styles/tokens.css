@@ -1,0 +1,57 @@
+/* Three-Layer Design Tokens: Primitive -> Semantic -> Component */
+
+:root {
+  /* 1. Primitive Tokens */
+  --color-navy-950: #07111f;
+  --color-navy-900: #10243d;
+  --color-blue-600: #2563eb;
+  --color-sky-400: #38bdf8;
+  --color-sky-200: #bae6fd;
+  --color-ice-50: #eaf4ff;
+  --color-slate-400: #94a3b8;
+
+  /* 2. Semantic Tokens */
+  --bg-primary: var(--color-navy-950);
+  --bg-secondary: var(--color-navy-900);
+  --bg-glass: rgba(16, 36, 61, 0.72);
+  --bg-glass-elevated: rgba(10, 23, 42, 0.88);
+
+  --accent-primary: var(--color-blue-600);
+  --accent-interactive: var(--color-sky-400);
+  --accent-light: var(--color-sky-200);
+
+  --text-main: var(--color-ice-50);
+  --text-secondary: var(--color-slate-400);
+
+  --border-hairline: rgba(186, 230, 253, 0.14);
+  --border-interactive: rgba(56, 189, 248, 0.55);
+
+  /* Typography */
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Motion */
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-exit: cubic-bezier(0.32, 0, 0.67, 0);
+  --ease-move: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms;
+  --dur-base: 220ms;
+  --dur-moderate: 320ms;
+
+  /* 3. Component Tokens */
+  --nav-bg: rgba(7, 17, 31, 0.65);
+  --nav-border: rgba(186, 230, 253, 0.1);
+  --lens-ring: var(--accent-interactive);
+  --lens-glow: rgba(56, 189, 248, 0.34);
+  --card-bg: rgba(10, 22, 40, 0.9);
+  --card-border: rgba(56, 189, 248, 0.38);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur-base: 0ms;
+    --dur-moderate: 120ms;
+  }
+}

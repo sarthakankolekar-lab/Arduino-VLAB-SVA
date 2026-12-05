@@ -1,0 +1,89 @@
+/* Scoped styles for Virtual Lab 2D Hardware Workbench */
+
+.lab-bench-surface {
+  background-color: #080b10;
+  background-image:
+    url('/assets/studio-grain.png'),
+    radial-gradient(ellipse 75% 65% at 50% 50%, rgba(22, 31, 44, 0.56) 0%, rgba(8, 11, 16, 0.94) 100%);
+  background-size: 256px 256px, 100% 100%;
+  background-position: center center;
+}
+
+.lab-toolbar-glass {
+  background: rgba(9, 15, 26, 0.84);
+  border-bottom: 1px solid rgba(186, 230, 253, 0.12);
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .lab-toolbar-glass {
+    backdrop-filter: saturate(140%) blur(12px);
+    -webkit-backdrop-filter: saturate(140%) blur(12px);
+  }
+}
+
+.lab-hud-glass {
+  background: rgba(10, 18, 32, 0.88);
+  border: 1px solid rgba(186, 230, 253, 0.14);
+}
+
+@supports (backdrop-filter: blur(12px)) {
+  .lab-hud-glass {
+    backdrop-filter: saturate(140%) blur(12px);
+    -webkit-backdrop-filter: saturate(140%) blur(12px);
+  }
+}
+
+/* Subtle slim horizontal scrollbar for component tray */
+.lab-tray-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(56, 189, 248, 0.28) transparent;
+}
+
+.lab-tray-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+
+.lab-tray-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lab-tray-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(56, 189, 248, 0.28);
+  border-radius: 9999px;
+}
+
+.lab-tray-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(56, 189, 248, 0.5);
+}
+
+@keyframes lab-buzzer-vibrate {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-0.8px, 0.5px, 0); }
+  50% { transform: translate3d(0.8px, -0.5px, 0); }
+  75% { transform: translate3d(-0.5px, -0.4px, 0); }
+}
+
+@keyframes lab-pulse-ring {
+  0% { transform: scale(0.92); opacity: 0.75; }
+  100% { transform: scale(1.42); opacity: 0; }
+}
+
+.lab-buzzer-active {
+  animation: lab-buzzer-vibrate 90ms linear infinite;
+}
+
+.lab-ring-wave {
+  transform-box: fill-box;
+  transform-origin: center center;
+  animation: lab-pulse-ring 1s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lab-component-node {
+    transition: none !important;
+  }
+  .lab-buzzer-active,
+  .lab-ring-wave {
+    animation: none !important;
+  }
+}
