@@ -2,6 +2,7 @@ services:
   - type: web
     name: arduino-vlab-compiler
     runtime: docker
+    plan: free
     dockerfilePath: ./deploy/server/compiler/Dockerfile
     dockerContext: ./deploy/server/compiler
     healthCheckPath: /api/compiler/health
