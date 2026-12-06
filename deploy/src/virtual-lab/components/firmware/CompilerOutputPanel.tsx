@@ -21,6 +21,7 @@ interface CompilerOutputPanelProps {
   isStale: boolean;
   staleReason: string | null;
   onSelectDiagnostic: (diag: EditorDiagnostic) => void;
+  onRetryCompile?: () => void;
 }
 
 export function CompilerOutputPanel({
@@ -32,6 +33,7 @@ export function CompilerOutputPanel({
   isStale,
   staleReason,
   onSelectDiagnostic,
+  onRetryCompile,
 }: CompilerOutputPanelProps) {
   const hasAnyContent =
     isCompiling ||
@@ -183,21 +185,38 @@ export function CompilerOutputPanel({
           </span>
         </div>
       ) : compileResult && !compileResult.ok ? (
-        <div
-          data-compiler-status="error"
-          className="flex items-start justify-between gap-2 text-red-300"
-        >
-          <span className="inline-flex items-start gap-1.5 font-semibold">
-            <WarningOctagon size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
-            <span>{compileResult.message ?? 'Compilation failed'}</span>
-          </span>
-          <span
-            className="shrink-0 text-[10px] text-red-300/75"
-            style={{ fontFamily: 'var(--font-mono)' }}
+        <div className="space-y-1.5">
+          <div
+            data-compiler-status="error"
+            className="flex items-start justify-between gap-2 text-red-300"
           >
-            {compileErrors.length > 0 ? `${compileErrors.length} err` : compileResult.errorCode}
-            {compileWarnings.length > 0 ? ` · ${compileWarnings.length} warn` : ''}
-          </span>
+            <span className="inline-flex items-start gap-1.5 font-semibold">
+              <WarningOctagon size={14} weight="fill" className="mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{compileResult.message ?? 'Compilation failed'}</span>
+            </span>
+            <span
+              className="shrink-0 text-[10px] text-red-300/75"
+              style={{ fontFamily: 'var(--font-mono)' }}
+            >
+              {compileErrors.length > 0 ? `${compileErrors.length} err` : compileResult.errorCode}
+              {compileWarnings.length > 0 ? ` · ${compileWarnings.length} warn` : ''}
+            </span>
+          </div>
+          {onRetryCompile &&
+            (compileResult.errorCode === 'COMPILER_UNREACHABLE' ||
+              compileResult.errorCode === 'COMPILE_TIMEOUT' ||
+              compileResult.errorCode === 'SERVER_BUSY' ||
+              compileResult.errorCode === 'COMPILE_FAILED') && (
+              <button
+                type="button"
+                data-compiler-retry="true"
+                onClick={onRetryCompile}
+                className="inline-flex items-center gap-1 rounded border border-[#38BDF8]/40 bg-[#0C4A6E]/35 px-2 py-0.5 text-[10px] font-semibold text-[#BAE6FD] transition-colors hover:bg-[#0C4A6E]/60"
+                style={{ fontFamily: 'var(--font-mono)' }}
+              >
+                Retry Compile
+              </button>
+            )}
         </div>
       ) : firmwareState.error ? (
         <div

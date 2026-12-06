@@ -223,6 +223,7 @@ export function WorkbenchCanvas({
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     // Right-click cancels active wire drawing
+    if (dragStateRef.current) return;
     if (e.button === 2) {
       if (draftWire) {
         e.preventDefault();
@@ -256,7 +257,8 @@ export function WorkbenchCanvas({
 
     // Middle-mouse pan works anywhere; left-click empty space checks pin first then pans
     if (e.button === 0 && worldPt && !isSimRunning) {
-      const pinHitRadius = Math.max(4.6, Math.min(10.5, 9 / viewport.zoom));
+      const touchScale = e.pointerType === 'touch' ? 14 : 9;
+      const pinHitRadius = Math.max(4.6, Math.min(12.5, touchScale / viewport.zoom));
       const pin = findNearestPin(worldPt.x, worldPt.y, components, pinHitRadius);
       if (pin) {
         handlePinInteraction(pin, worldPt);
@@ -267,7 +269,11 @@ export function WorkbenchCanvas({
     if (e.target !== e.currentTarget && e.button !== 1) return;
     if (e.button !== 0 && e.button !== 1) return;
 
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if capture unsupported
+    }
     setIsPanning(true);
     dragStateRef.current = {
       mode: 'pan',
@@ -286,6 +292,7 @@ export function WorkbenchCanvas({
     comp: PlacedComponent,
     e: React.PointerEvent<HTMLDivElement>,
   ) => {
+    if (dragStateRef.current) return;
     if (e.button === 2) {
       if (draftWire) {
         e.preventDefault();
@@ -417,6 +424,7 @@ export function WorkbenchCanvas({
     }
 
     if (!drag) return;
+    if (drag.pointerId !== e.pointerId) return;
 
     const dxScreen = e.clientX - drag.startClientX;
     const dyScreen = e.clientY - drag.startClientY;
@@ -511,13 +519,35 @@ export function WorkbenchCanvas({
 
   const handleCanvasPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
-    if (!drag) return;
+    if (!drag || drag.pointerId !== e.pointerId) return;
 
     if (drag.mode === 'pan' && !drag.hasMoved) {
       onSelectComponent(null);
     }
 
     if (drag.mode === 'move' && !lastSnapValidRef.current) {
+      onMoveComponents(drag.initialPositions);
+    }
+
+    dragStateRef.current = null;
+    setIsPanning(false);
+    setSnapPreview(null);
+    lastSnapValidRef.current = true;
+
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleCanvasPointerCancel = (e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag || drag.pointerId !== e.pointerId) return;
+
+    if (drag.mode === 'move' && drag.hasMoved) {
       onMoveComponents(drag.initialPositions);
     }
 
@@ -778,7 +808,7 @@ export function WorkbenchCanvas({
       onPointerDown={handleCanvasPointerDown}
       onPointerMove={handleCanvasPointerMove}
       onPointerUp={handleCanvasPointerUp}
-      onPointerCancel={handleCanvasPointerUp}
+      onPointerCancel={handleCanvasPointerCancel}
       onPointerLeave={() => {
         setHoveredPin(null);
         setHoveredWire(null);
@@ -1170,7 +1200,7 @@ export function WorkbenchCanvas({
         <div
           data-sim-running-banner="true"
           onPointerDown={(e) => e.stopPropagation()}
-          className="lab-hud-glass absolute left-1/2 top-3 z-20 flex -translate-x-1/2 items-center gap-2 rounded-full px-3 py-1 text-[11px] font-medium text-[var(--accent-light)] shadow-lg"
+          className="lab-hud-glass absolute left-1/2 top-12 z-20 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-[11px] font-medium text-[var(--accent-light)] shadow-lg sm:top-3"
           style={{ fontFamily: 'var(--font-mono)' }}
         >
           <span>Simulation running · Pause to edit wiring</span>

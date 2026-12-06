@@ -280,7 +280,7 @@ export function SimulationToolbar({
         </div>
 
         {/* Right: Editable Starter Templates (circuit + .ino sketch) */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="lab-tray-scroll flex max-w-full items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap sm:overflow-visible sm:pb-0">
           <span
             className="hidden md:inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]"
             style={{ fontFamily: 'var(--font-mono)' }}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Cpu, Hammer, X } from '@phosphor-icons/react';
 import type { CircuitVerificationResult } from '../../simulation/avr/CircuitVerifier';
 import type { FirmwareUiState } from '../../simulation/avr/FirmwareTypes';
@@ -14,6 +14,38 @@ import { SketchToolbar } from './SketchToolbar';
 import { SketchUnsavedPrompt } from './SketchUnsavedPrompt';
 
 const LazyArduinoCodeEditor = lazy(() => import('./ArduinoCodeEditor'));
+
+class EditorLoadErrorBoundary extends Component<
+  { children: ReactNode; onRetry: () => void },
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="flex h-full min-h-[180px] flex-col items-center justify-center gap-2 rounded-xl border border-red-500/35 bg-[#07111F] p-4 text-center">
+          <p className="text-xs text-red-200">
+            Could not load the code editor module. Check your connection and retry.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              this.setState({ hasError: false });
+              this.props.onRetry();
+            }}
+            className="rounded-md border border-[#38BDF8]/40 bg-[#0C4A6E]/40 px-3 py-1 text-[11px] font-semibold text-[#BAE6FD] hover:bg-[#0C4A6E]/65"
+          >
+            Retry Editor
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 interface FirmwareDrawerProps {
   firmwareState: FirmwareUiState;
@@ -70,6 +102,7 @@ export function FirmwareDrawer({
 }: FirmwareDrawerProps) {
   const sketchInputRef = useRef<HTMLInputElement | null>(null);
   const [formatTriggerCount, setFormatTriggerCount] = useState(0);
+  const [editorRetryNonce, setEditorRetryNonce] = useState(0);
   const [editorWidthPx, setEditorWidthPx] = useState(540);
   const [jumpToLine, setJumpToLine] = useState<{
     line: number;
@@ -201,32 +234,34 @@ export function FirmwareDrawer({
         />
 
         <div className="min-h-[200px] flex-1 overflow-hidden">
-          <Suspense
-            fallback={
-              <div
-                data-editor-loading="true"
-                className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 rounded-xl border border-[rgba(186,230,253,0.14)] bg-[#07111F] p-4 text-center"
-              >
-                <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#38BDF8] border-t-transparent" />
-                <p
-                  className="text-[11px] text-[var(--text-secondary)]"
-                  style={{ fontFamily: 'var(--font-mono)' }}
+          <EditorLoadErrorBoundary onRetry={() => setEditorRetryNonce((n) => n + 1)}>
+            <Suspense
+              fallback={
+                <div
+                  data-editor-loading="true"
+                  className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 rounded-xl border border-[rgba(186,230,253,0.14)] bg-[#07111F] p-4 text-center"
                 >
-                  Loading Arduino CodeMirror Editor…
-                </p>
-              </div>
-            }
-          >
-            <LazyArduinoCodeEditor
-              key={sketchDoc.id}
-              value={sketchDoc.code}
-              diagnostics={sketchDiagnostics}
-              jumpToLine={jumpToLine}
-              onChange={onSketchCodeChange}
-              onSaveShortcut={onSaveSketch}
-              formatTriggerCount={formatTriggerCount}
-            />
-          </Suspense>
+                  <div className="h-5 w-5 animate-spin rounded-full border-2 border-[#38BDF8] border-t-transparent" />
+                  <p
+                    className="text-[11px] text-[var(--text-secondary)]"
+                    style={{ fontFamily: 'var(--font-mono)' }}
+                  >
+                    Loading Arduino CodeMirror Editor…
+                  </p>
+                </div>
+              }
+            >
+              <LazyArduinoCodeEditor
+                key={`${sketchDoc.id}-${editorRetryNonce}`}
+                value={sketchDoc.code}
+                diagnostics={sketchDiagnostics}
+                jumpToLine={jumpToLine}
+                onChange={onSketchCodeChange}
+                onSaveShortcut={onSaveSketch}
+                formatTriggerCount={formatTriggerCount}
+              />
+            </Suspense>
+          </EditorLoadErrorBoundary>
         </div>
 
         <CompilerOutputPanel
@@ -237,6 +272,7 @@ export function FirmwareDrawer({
           isSimulationUnlocked={isSimulationUnlocked}
           isStale={isVerificationStale}
           staleReason={staleReason}
+          onRetryCompile={onVerifyAndCompile}
           onSelectDiagnostic={(diag) =>
             setJumpToLine((prev) => ({
               line: diag.line,

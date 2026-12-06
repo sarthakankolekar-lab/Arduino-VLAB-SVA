@@ -82,6 +82,8 @@ export function ComponentToolbar({
   const [activeCategory, setActiveCategory] = useState<ComponentCategory>('all');
   const dragStartRef = useRef<{
     typeId: ComponentTypeId;
+    pointerId: number;
+    pointerType: string;
     x: number;
     y: number;
     startedDrag: boolean;
@@ -103,10 +105,16 @@ export function ComponentToolbar({
     typeId: ComponentTypeId,
     e: React.PointerEvent<HTMLButtonElement>,
   ) => {
-    if (e.button !== 0) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore if pointer capture unavailable
+    }
     dragStartRef.current = {
       typeId,
+      pointerId: e.pointerId,
+      pointerType: e.pointerType,
       x: e.clientX,
       y: e.clientY,
       startedDrag: false,
@@ -115,12 +123,15 @@ export function ComponentToolbar({
 
   const handleItemPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
     const start = dragStartRef.current;
-    if (!start || start.startedDrag) return;
+    if (!start || start.startedDrag || start.pointerId !== e.pointerId) return;
     const dist = Math.hypot(e.clientX - start.x, e.clientY - start.y);
-    if (dist > 6) {
+    const threshold = start.pointerType === 'touch' ? 10 : 6;
+    if (dist > threshold) {
       start.startedDrag = true;
       try {
-        e.currentTarget.releasePointerCapture(e.pointerId);
+        if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+          e.currentTarget.releasePointerCapture(e.pointerId);
+        }
       } catch {
         // Ignore if already released
       }
@@ -134,10 +145,24 @@ export function ComponentToolbar({
     e: React.PointerEvent<HTMLButtonElement>,
   ) => {
     const start = dragStartRef.current;
-    if (!start) return;
+    if (!start || start.pointerId !== e.pointerId) return;
     dragStartRef.current = null;
     if (!start.startedDrag) {
       onQuickPlace(typeId);
+    }
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  const handleItemPointerCancel = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const start = dragStartRef.current;
+    if (start && start.pointerId === e.pointerId) {
+      dragStartRef.current = null;
     }
     try {
       if (e.currentTarget.hasPointerCapture(e.pointerId)) {
@@ -388,9 +413,10 @@ export function ComponentToolbar({
               onPointerDown={(e) => handleItemPointerDown(typeId, e)}
               onPointerMove={handleItemPointerMove}
               onPointerUp={(e) => handleItemPointerUp(typeId, e)}
+              onPointerCancel={handleItemPointerCancel}
               onKeyDown={(e) => handleItemKeyDown(typeId, e)}
               title={`Drag or click to place ${def.name}`}
-              className="group flex min-w-[84px] shrink-0 cursor-grab flex-col items-center justify-between rounded-lg border border-[rgba(186,230,253,0.09)] bg-[rgba(16,36,61,0.34)] px-2 py-1.5 transition-all duration-150 hover:border-[rgba(56,189,248,0.42)] hover:bg-[rgba(16,36,61,0.68)] active:cursor-grabbing active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-interactive)]"
+              className="group flex min-w-[84px] shrink-0 cursor-grab touch-pan-x select-none flex-col items-center justify-between rounded-lg border border-[rgba(186,230,253,0.09)] bg-[rgba(16,36,61,0.34)] px-2 py-1.5 transition-all duration-150 hover:border-[rgba(56,189,248,0.42)] hover:bg-[rgba(16,36,61,0.68)] active:cursor-grabbing active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--accent-interactive)]"
             >
               <div className="flex h-[38px] w-[60px] items-center justify-center overflow-hidden">
                 <div

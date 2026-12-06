@@ -38,6 +38,21 @@ export const BOARD_HOTSPOTS: BoardHotspot[] = [
     cardSide: 'left',
   },
   {
+    id: 'reset-button',
+    label: 'RESET Button',
+    code: 'ATMEGA328P RESET',
+    description:
+      'The RESET button restarts the Arduino Uno by resetting the ATmega328P microcontroller. It restarts the running program from the beginning without deleting the uploaded sketch.',
+    x: 19.0,
+    y: 12.8,
+    width: 6.8,
+    height: 8.6,
+    focusX: 22.4,
+    focusY: 17.1,
+    lensOffset: { x: 155, y: 120 },
+    cardSide: 'right',
+  },
+  {
     id: 'usb-port',
     label: 'USB PORT',
     code: 'USB TYPE-B · 5V',

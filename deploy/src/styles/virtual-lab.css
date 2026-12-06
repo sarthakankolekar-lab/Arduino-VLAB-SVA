@@ -1,6 +1,7 @@
 /* Scoped styles for Virtual Lab 2D Hardware Workbench */
 
 .lab-bench-surface {
+  overscroll-behavior: none;
   background-color: #080b10;
   background-image:
     url('/assets/studio-grain.png'),

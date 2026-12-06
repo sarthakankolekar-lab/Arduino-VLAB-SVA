@@ -209,8 +209,17 @@ export function VirtualLabPage() {
   const viewportRef = useRef(state.viewport);
   viewportRef.current = state.viewport;
 
+  const isToolbarDragging = dragGhost !== null;
+  const dragGhostRef = useRef<DragGhost | null>(null);
+  dragGhostRef.current = dragGhost;
+
   useEffect(() => {
-    if (!dragGhost) return;
+    if (!isToolbarDragging) return;
+
+    const prevOverscroll = document.documentElement.style.overscrollBehaviorY;
+    const prevTouchAction = document.body.style.touchAction;
+    document.documentElement.style.overscrollBehaviorY = 'none';
+    document.body.style.touchAction = 'none';
 
     const computeGhostSnap = (clientX: number, clientY: number, typeId: ComponentTypeId) => {
       const el = canvasRef.current;
@@ -239,6 +248,7 @@ export function VirtualLabPage() {
     };
 
     const handleMove = (e: PointerEvent) => {
+      if (e.cancelable) e.preventDefault();
       setDragGhost((prev) => {
         if (!prev) return null;
         const snap = computeGhostSnap(e.clientX, e.clientY, prev.typeId);
@@ -252,8 +262,9 @@ export function VirtualLabPage() {
     };
 
     const handleUp = (e: PointerEvent) => {
+      const activeGhost = dragGhostRef.current;
       const el = canvasRef.current;
-      if (el) {
+      if (activeGhost && el) {
         const rect = el.getBoundingClientRect();
         const insideCanvas =
           e.clientX >= rect.left &&
@@ -262,7 +273,7 @@ export function VirtualLabPage() {
           e.clientY <= rect.bottom;
 
         if (insideCanvas) {
-          const snap = computeGhostSnap(e.clientX, e.clientY, dragGhost.typeId);
+          const snap = computeGhostSnap(e.clientX, e.clientY, activeGhost.typeId);
           if (snap.snapResult && !snap.snapResult.isValid) {
             setDragGhost(null);
             return;
@@ -270,7 +281,7 @@ export function VirtualLabPage() {
           const world = screenToWorld(e.clientX, e.clientY, rect, viewportRef.current);
           dispatch({
             type: 'ADD_COMPONENT',
-            typeId: dragGhost.typeId,
+            typeId: activeGhost.typeId,
             x: snap.snapResult ? snap.snapResult.x : world.x,
             y: snap.snapResult ? snap.snapResult.y : world.y,
           });
@@ -279,16 +290,24 @@ export function VirtualLabPage() {
       setDragGhost(null);
     };
 
-    window.addEventListener('pointermove', handleMove);
+    const handleCancel = () => {
+      setDragGhost(null);
+    };
+
+    window.addEventListener('pointermove', handleMove, { passive: false });
     window.addEventListener('pointerup', handleUp);
-    window.addEventListener('pointercancel', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    window.addEventListener('blur', handleCancel);
 
     return () => {
+      document.documentElement.style.overscrollBehaviorY = prevOverscroll;
+      document.body.style.touchAction = prevTouchAction;
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
-      window.removeEventListener('pointercancel', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+      window.removeEventListener('blur', handleCancel);
     };
-  }, [dragGhost]);
+  }, [isToolbarDragging]);
 
   // Cancel incomplete wire on global right-click without opening context menu
   useEffect(() => {
@@ -1524,7 +1543,7 @@ export function VirtualLabPage() {
     !state.components.every((c) => c.id.startsWith('preset-'));
 
   return (
-    <main className="flex h-[calc(100vh-4rem)] flex-col overflow-hidden">
+    <main className="flex h-[calc(100dvh-4rem)] flex-col overflow-hidden overscroll-y-contain">
       <ComponentToolbar
         selectedComponents={selectedComponents}
         selectedWire={selectedWire}

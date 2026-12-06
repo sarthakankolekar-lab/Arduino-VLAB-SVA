@@ -90,12 +90,12 @@ export function SimulationPanel({
           type="button"
           data-sim-panel-toggle="true"
           onClick={() => setIsOpen(true)}
-          className="lab-hud-glass flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium text-[var(--text-main)] shadow-lg transition-colors hover:border-[rgba(56,189,248,0.45)] hover:bg-[rgba(16,36,61,0.92)]"
+          className="lab-hud-glass flex items-center gap-1.5 rounded-lg px-2 py-1 text-[11px] font-medium text-[var(--text-main)] shadow-lg transition-colors hover:border-[rgba(56,189,248,0.45)] hover:bg-[rgba(16,36,61,0.92)] sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs"
         >
           <Pulse size={15} className="text-[var(--accent-interactive)]" aria-hidden="true" />
           <span>Sim Monitor</span>
           <span
-            className="rounded-full bg-[rgba(56,189,248,0.16)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-light)]"
+            className="hidden sm:inline rounded-full bg-[rgba(56,189,248,0.16)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent-light)]"
             style={{ fontFamily: 'var(--font-mono)' }}
           >
             {runtimeList.length} Parts
